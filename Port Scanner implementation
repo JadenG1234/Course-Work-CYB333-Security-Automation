@@ -1,0 +1,21 @@
+import socket
+from concurrent.futures import ThreadPoolExecutor
+#Concurrent futures and thread pool executor combined permits python to check dozens of ports at the same time.
+target = "127.0.0.1"
+ports = range(1, 1000)
+#The Target is set to 127.0.0.1 to safely test the machine this scanner is being ran on. The ports range from 1 to 1000 since they are the most common.
+def scan_port(port):
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.settimeout(0.5)
+        if s.connect_ex((target, port)) == 0:
+            return port
+    return None
+
+print(f"Scanning {target}...")
+
+
+with ThreadPoolExecutor(max_workers=100) as executor:
+    results = executor.map(scan_port, ports)
+    for port in results:
+        if port is not None:
+            print(f"Port {port}: OPEN")
