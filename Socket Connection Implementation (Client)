@@ -1,0 +1,11 @@
+import socket
+
+HOST = "127.0.0.1"  #The Client's Host IP address and port number needs to match the server's IP and Port
+PORT = 5003        
+#The code below creates the socket for the client to connect to the server utilizng the same IPv4 TCP socket as the server.
+with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as client_socket:
+    client_socket.connect((HOST, PORT))
+    client_socket.sendall(b"Surprise! I can see the server!")
+    #The code below receives the server's response and prints it to the console.
+    data = client_socket.recv(1024)
+    print(f"Server replied: {data.decode('utf-8')}")
