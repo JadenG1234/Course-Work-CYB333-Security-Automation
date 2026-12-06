@@ -1,0 +1,21 @@
+import socket
+
+HOST = "127.0.0.1"  #The Host IP address and Port Number for the server act as the destination for the client to connect to.
+PORT = 5003        
+
+#Here's the IPv4 TCP socket
+with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server_socket:
+    server_socket.bind((HOST, PORT))
+    server_socket.listen()
+    print(f"Server listening on {HOST}:{PORT}...")
+    
+    #This code waits for a client to connect
+    conn, addr = server_socket.accept()
+    with conn:
+        print(f"Connected by {addr}")
+        while True:
+            data = conn.recv(1024)
+            if not data:
+                break
+            print(f"Received from client: {data.decode('utf-8')}")
+            conn.sendall(b"Woah, I can see you too!")
