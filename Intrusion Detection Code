@@ -1,0 +1,45 @@
+import time
+from collections import defaultdict
+from scapy.all import sniff, IP, TCP, get_if_list
+
+#These are the configuration thresholds for detecting a potential port scan.
+PORT_SCAN_THRESHOLD = 10  
+TIME_WINDOW = 10          
+
+#This tracks the connection attempts from each IP address.
+syn_packets = defaultdict(list)
+
+def detect_intrusion(packet):
+    #detect intrusion checks if the packet has both IP and TCP layers.
+    if packet.haslayer(IP) and packet.haslayer(TCP):
+        print(f"Saw packet: {packet[IP].src} -> {packet[IP].dst}:{packet[TCP].dport} Flags: {packet[TCP].flags}")
+        src_ip = packet[IP].src
+        dst_port = packet[TCP].dport
+        flags = packet[TCP].flags
+
+        #Searches for SYN flags indicating a new connection attempt.
+        if flags == 'S':
+            current_time = time.time()
+            
+            #This records the timestamp and destination port of the SYN packet for the source IP.
+            syn_packets[src_ip].append((current_time, dst_port))
+            
+            #This line removes any records that display a time older than the defined TIME_WINDOW.
+            syn_packets[src_ip] = [
+                (t, p) for (t, p) in syn_packets[src_ip] 
+                if current_time - t <= TIME_WINDOW
+            ]
+            
+            #Simply put, this counts unique ports scanned by this IP within the TIME_WINDOW.
+            unique_ports = {p for (_, p) in syn_packets[src_ip]}
+            
+            if len(unique_ports) >= PORT_SCAN_THRESHOLD:
+                print(f"[ALERT] Potential Port Scan detected from {src_ip}!")
+                print(f"        Targeted {len(unique_ports)} ports in {TIME_WINDOW}s: {sorted(unique_ports)}")
+                
+                syn_packets[src_ip].clear()
+
+if __name__ == "__main__":
+    print("Starting Simple Python IDS on all interfaces... Press Ctrl+C to stop.")
+    
+    sniff(iface=get_if_list(), filter="tcp", prn=detect_intrusion, store=0)
